@@ -8,7 +8,8 @@ services:
     volumes:
       - ./app:/var/app
     depends_on:
-      - temporal
+      temporal-namespace:
+        condition: service_completed_successfully
     networks:
       - temporal-network
     environment:
@@ -33,23 +34,66 @@ services:
       - 3306:3306
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  temporal-setup:
+    image: temporalio/admin-tools:${TEMPORAL_ADMINTOOLS_VERSION}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - temporal-network
+    environment:
+      - TEMPORAL_HOME=/etc/temporal
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for db in temporal temporal_visibility; do
+          temporal-sql-tool --plugin mysql8 --ep mysql -u root --password root -p 3306 --db "$$db" create || true
+          temporal-sql-tool --plugin mysql8 --ep mysql -u root --password root -p 3306 --db "$$db" setup-schema -v 0.0 || true
+        done
+        temporal-sql-tool --plugin mysql8 --ep mysql -u root --password root -p 3306 --db temporal update-schema -d /etc/temporal/schema/mysql/v8/temporal/versioned
+        temporal-sql-tool --plugin mysql8 --ep mysql -u root --password root -p 3306 --db temporal_visibility update-schema -d /etc/temporal/schema/mysql/v8/visibility/versioned
+    restart: "no"
   temporal:
     depends_on:
-      - mysql
+      temporal-setup:
+        condition: service_completed_successfully
     environment:
       - DB=mysql8
       - DB_PORT=3306
       - MYSQL_USER=root
       - MYSQL_PWD=root
       - MYSQL_SEEDS=mysql
-      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
-    image: temporalio/auto-setup:${TEMPORAL_VERSION}
+      - DYNAMIC_CONFIG_FILE_PATH=/etc/temporal/config/dynamicconfig/development-sql.yaml
+    image: temporalio/server:${TEMPORAL_VERSION}
     networks:
       - temporal-network
     ports:
       - 7233:7233
     volumes:
-      - ./dynamicconfig:/etc/temporal/config/dynamicconfig
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+  temporal-namespace:
+    image: temporalio/admin-tools:${TEMPORAL_ADMINTOOLS_VERSION}
+    depends_on:
+      temporal:
+        condition: service_started
+    networks:
+      - temporal-network
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CLI_ADDRESS=temporal:7233
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until temporal operator cluster health 2>/dev/null | grep -q SERVING; do sleep 1; done
+        temporal operator namespace describe --namespace default >/dev/null 2>&1 || \
+          temporal operator namespace create --namespace default --retention 24h
+    restart: "no"
   temporal-admin-tools:
     depends_on:
       - temporal

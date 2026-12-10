@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <dload>
     <actions>
-        <download software="rr" version="2025.1.1"/>
+        <download software="rr" version="3.3.2"/>
     </actions>
 </dload>

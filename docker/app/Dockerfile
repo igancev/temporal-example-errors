@@ -17,7 +17,7 @@ RUN docker-php-ext-install zip \
   && docker-php-ext-enable opcache sockets mbstring
 
 # Protobuf and GRPC
-ENV PROTOBUF_VERSION "3.25.1"
+ENV PROTOBUF_VERSION "5.37.0"
 RUN pecl channel-update pecl.php.net
 RUN pecl install protobuf-${PROTOBUF_VERSION} grpc \
     && docker-php-ext-enable protobuf grpc
