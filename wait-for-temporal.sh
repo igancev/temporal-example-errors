@@ -6,7 +6,7 @@ set -e
 shift
 cmd="$@"
 
-until tctl --namespace default namespace describe; do
+until temporal operator namespace describe --namespace default; do
   >&2 echo "Temporal namespace is unavailable - sleeping"
   sleep 10
 done

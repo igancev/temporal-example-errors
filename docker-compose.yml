@@ -3,6 +3,8 @@ services:
     build:
       dockerfile: docker/app/Dockerfile
       context: ./
+      args:
+        TEMPORAL_ADMINTOOLS_VERSION: ${TEMPORAL_ADMINTOOLS_VERSION}
     volumes:
       - ./app:/var/app
     depends_on:
@@ -10,6 +12,7 @@ services:
     networks:
       - temporal-network
     environment:
+      - TEMPORAL_ADDRESS=temporal:7233
       - TEMPORAL_CLI_ADDRESS=temporal:7233
       - TELEMETRY_DRIVER=otel
       - OTEL_TRACES_EXPORTER=otlp

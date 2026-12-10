@@ -1,3 +1,6 @@
+ARG TEMPORAL_ADMINTOOLS_VERSION=1.25.0-tctl-1.18.1-cli-1.0.0
+FROM temporalio/admin-tools:${TEMPORAL_ADMINTOOLS_VERSION} AS admin-tools
+
 FROM php:8.3-cli
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -20,7 +23,7 @@ RUN pecl install protobuf-${PROTOBUF_VERSION} grpc \
     && docker-php-ext-enable protobuf grpc
 
 # Install Temporal CLI
-COPY --from=temporalio/admin-tools /usr/local/bin/tctl /usr/local/bin/tctl
+COPY --from=admin-tools /usr/local/bin/temporal /usr/local/bin/temporal
 
 # Install Composer
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
