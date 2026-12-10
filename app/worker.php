@@ -34,7 +34,7 @@ $tracer = TracerFactory::create('interceptors-sample-worker');
 
 // Worker that listens on a task queue and hosts both workflow and activity implementations.
 $worker = $factory->newWorker(
-    options: \Temporal\Worker\WorkerOptions::new()->withMaxConcurrentWorkflowTaskExecutionSize(100),
+//    options: \Temporal\Worker\WorkerOptions::new()->withMaxConcurrentWorkflowTaskExecutionSize(100),
     interceptorProvider: new SimplePipelineProvider([
         new OpenTelemetryActivityInboundInterceptor($tracer),
         new OpenTelemetryWorkflowOutboundRequestInterceptor($tracer)

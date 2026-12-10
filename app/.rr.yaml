@@ -8,7 +8,7 @@ server:
 
 temporal:
   address: ${TEMPORAL_HOST:-localhost}:${TEMPORAL_PORT:-7233}
-  cache_size: 100
+  #cache_size: 100
   activities:
     num_workers: 4
 
