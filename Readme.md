@@ -2,6 +2,13 @@
 
 This repo contains example of PHP application uses Temporal via Roadrunner, for demonstrates several bugs.
 
+> **Disclaimer: last local run (2026-12-11).** The results below were produced with the original stack. The stack has since been updated and the scenario re-run locally:
+>
+> - **Versions updated:** Temporal `1.25.0` → `1.32.3`, Temporal Admin Tools `1.25.0-tctl-1.18.1-cli-1.0.0` → `1.32.3`, Temporal UI `2.30.2` → `2.60.1`, PHP SDK `^2.14` → `^2.21` (v2.21 installed), RoadRunner `2025.1.1` → `3.3.2`, protobuf extension `3.25.1` → `5.37.0`.
+> - **Defaults restored:** `temporal.cache_size: 100` and `WorkerOptions::withMaxConcurrentWorkflowTaskExecutionSize(100)` were commented out, so RoadRunner/PHP SDK defaults are used again.
+> - **Scenario:** `docker-compose exec app php app.php failed-example 2000` (2000 parent workflows).
+> - **Result:** 4000 workflows `Completed` (2000 `Parent.DoSomething`, 1015 `ChildGrayWorkflow.DoAnything`, 985 `ChildWhiteWorkflow.DoAnything`), 0 `Failed`, 0 `Running`. The failed/suspended executions described below did **not** reproduce. The worker log still contains 28 transient `Workflow panic` entries (`undefined response: ...`), but Temporal retried all of them and every workflow completed successfully.
+
 > Roadrunner runs **in single** replica, and have only 4 workers. It's emulate small resources. It's needed because
 we are expected **to see bugs only in high concurrent conditions**. If roadrunner will be scaled, we probably can't see
 errors.
